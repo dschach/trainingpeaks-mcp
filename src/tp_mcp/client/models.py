@@ -89,6 +89,8 @@ class WorkoutSummary(BaseModel):
 
     id: int = Field(alias="workoutId")
     workout_date: DateOnly = Field(alias="workoutDay")
+    start_time_planned: str | None = Field(default=None, alias="startTimePlanned")
+    start_time_actual: str | None = Field(default=None, alias="startTime")
     title: str | None = None
     workout_type: str | int | None = Field(default=None, alias="workoutTypeValueId")
     duration_planned: int | float | None = Field(default=None, alias="totalTimePlanned")
@@ -155,6 +157,8 @@ class WorkoutDetail(BaseModel):
 
     id: int = Field(alias="workoutId")
     workout_date: DateOnly = Field(alias="workoutDay")
+    start_time_planned: str | None = Field(default=None, alias="startTimePlanned")
+    start_time_actual: str | None = Field(default=None, alias="startTime")
     title: str | None = None
     workout_type: str | int | None = Field(default=None, alias="workoutTypeValueId")
     description: str | None = None
