@@ -79,6 +79,32 @@ class TestTpGetWorkouts:
         assert result["workouts"][0]["type"] == "completed"
 
     @pytest.mark.asyncio
+    async def test_get_workouts_exposes_start_times(self, mock_api_responses):
+        """start_time_planned and start_time_actual are returned, and are None when unset."""
+        raw = [dict(w) for w in mock_api_responses["workouts"]]
+        raw[0]["startTimePlanned"] = "2025-01-08T06:00:00"
+        raw[0]["startTime"] = "2025-01-08T06:05:30"
+        workouts_response = APIResponse(success=True, data=raw)
+
+        with patch("tp_mcp.tools.workouts.TPClient") as mock_client:
+            mock_instance = AsyncMock()
+            mock_instance.ensure_athlete_id = AsyncMock(return_value=123)
+            mock_instance.get = AsyncMock(return_value=workouts_response)
+            mock_client.return_value.__aenter__.return_value = mock_instance
+
+            result = await tp_get_workouts("2025-01-08", "2025-01-09")
+
+        with_times = result["workouts"][0]
+        assert with_times["start_time_planned"] == "2025-01-08T06:00:00"
+        assert with_times["start_time_actual"] == "2025-01-08T06:05:30"
+
+        # The second fixture workout has no start time fields: keys are present with None.
+        without_times = result["workouts"][1]
+        assert "start_time_planned" in without_times
+        assert without_times["start_time_planned"] is None
+        assert without_times["start_time_actual"] is None
+
+    @pytest.mark.asyncio
     async def test_get_workouts_invalid_dates(self):
         """Test with invalid date format."""
         result = await tp_get_workouts("invalid", "2025-01-09")
@@ -140,6 +166,31 @@ class TestTpGetWorkout:
         assert result["id"] == "1001"
         assert result["title"] == "Test Workout"
         assert result["metrics"]["avg_power"] == 200
+
+    @pytest.mark.asyncio
+    async def test_get_workout_exposes_start_times(self, mock_api_responses):
+        """start_time_planned and start_time_actual are returned, and are None when unset."""
+        with_times = dict(mock_api_responses["workout_detail"])
+        with_times["startTimePlanned"] = "2025-01-08T06:00:00"
+        with_times["startTime"] = "2025-01-08T06:05:30"
+
+        results = []
+        for data in (with_times, mock_api_responses["workout_detail"]):
+            with patch("tp_mcp.tools.workouts.TPClient") as mock_client:
+                mock_instance = AsyncMock()
+                mock_instance.ensure_athlete_id = AsyncMock(return_value=123)
+                mock_instance.get = AsyncMock(return_value=APIResponse(success=True, data=data))
+                mock_client.return_value.__aenter__.return_value = mock_instance
+
+                results.append(await tp_get_workout("1001"))
+
+        assert results[0]["start_time_planned"] == "2025-01-08T06:00:00"
+        assert results[0]["start_time_actual"] == "2025-01-08T06:05:30"
+
+        # The base fixture has no start time fields: keys are present with None.
+        assert "start_time_planned" in results[1]
+        assert results[1]["start_time_planned"] is None
+        assert results[1]["start_time_actual"] is None
 
     @pytest.mark.asyncio
     async def test_get_workout_includes_structured_workout(self, mock_api_responses):

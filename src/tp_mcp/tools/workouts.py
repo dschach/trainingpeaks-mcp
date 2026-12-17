@@ -234,6 +234,8 @@ async def tp_get_workouts(
                 {
                     "id": str(w.id),
                     "date": w.date.isoformat(),
+                    "start_time_planned": w.start_time_planned,
+                    "start_time_actual": w.start_time_actual,
                     "title": w.title,
                     "type": w.workout_status,
                     "sport": w.sport,
@@ -329,6 +331,8 @@ async def tp_get_workout(workout_id: str) -> dict[str, Any]:
             return {
                 "id": str(workout.id),
                 "date": workout.date.isoformat(),
+                "start_time_planned": workout.start_time_planned,
+                "start_time_actual": workout.start_time_actual,
                 "title": workout.title,
                 "sport": workout.sport,
                 "workout_type": workout.workout_type,
